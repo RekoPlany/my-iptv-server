@@ -192,8 +192,8 @@ def diag(video_id):
 # only returns a tiny text playlist.
 CHANNEL_START = 1797724800  # 2026-12-20 00:00:00 UTC, loop start
 CHANNEL_SEGMENT_BASE = (
-    "https://raw.githubusercontent.com/RekoPlany/my-iptv-server"
-    "/main/segments/channel1/"
+    "https://archive.org/download/2-5301098432021144670"
+    "/"
 )
 # (file name, duration in seconds) in broadcast order.
 CHANNEL_SEGMENTS = [
