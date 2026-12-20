@@ -64,11 +64,10 @@ def generate_playlist():
     host = request.host_url.rstrip("/")
     channels = [
         {
-            "name": "Test Stream",
-            "id": "test-stream",
-            "url": "https://test-streams.mux.dev/x36xhzz/url_0/193039199_mp4_h264_aac_hd_7.m3u8",
+            "name": "Quran Live",
+            "id": "quran-live",
+            "url": "https://quran-live.rekopalany22.workers.dev/live.m3u8",
         },
-        {"name": "24/7 Live Stream", "id": "EEaLEQkPYAk"},
     ]
     lines = ["#EXTM3U"]
     for ch in channels:
