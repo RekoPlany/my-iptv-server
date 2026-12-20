@@ -63,11 +63,7 @@ def play_live(video_id):
 def generate_playlist():
     host = request.host_url.rstrip("/")
     channels = [
-        {
-            "name": "Quran Live",
-            "id": "quran-live",
-            "url": "https://quran-live.rekopalany22.workers.dev/live.m3u8",
-        },
+        {"name": "Quran Live", "id": "Unw2ZvXk9eI"},
     ]
     lines = ["#EXTM3U"]
     for ch in channels:
