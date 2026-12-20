@@ -192,18 +192,13 @@ def diag(video_id):
 # only returns a tiny text playlist.
 CHANNEL_START = 1797724800  # 2026-12-20 00:00:00 UTC, loop start
 # (segment URL, duration in seconds) in broadcast order.
-# Kany u Xany ep.1 (345 segments, Archive items
-# kany-u-xany-alqay-1 / -b / -c) then ep.2 (386 segments, items
+# Kany u Xany ep.1 (337 segments after trimming first 38s and
+# last 15s of titles, Archive items kany-u-xany-alqay-1 / -b / -c)
+# then ep.2 (377 segments, same 38s/15s trim, items
 # kany-u-xany-alqay-2 / -b / -c / -d); split over items for per-item
 # upload queue limits.
 CHANNEL_SEGMENTS = [
-    ("https://archive.org/download/kany-u-xany-alqay-1/channel-seg000.ts", 8.080000),
-    ("https://archive.org/download/kany-u-xany-alqay-1/channel-seg001.ts", 4.040000),
-    ("https://archive.org/download/kany-u-xany-alqay-1/channel-seg002.ts", 8.080000),
-    ("https://archive.org/download/kany-u-xany-alqay-1/channel-seg003.ts", 4.000000),
-    ("https://archive.org/download/kany-u-xany-alqay-1/channel-seg004.ts", 8.000000),
-    ("https://archive.org/download/kany-u-xany-alqay-1/channel-seg005.ts", 5.000000),
-    ("https://archive.org/download/kany-u-xany-alqay-1/channel-seg006.ts", 6.720000),
+    ("https://archive.org/download/kany-u-xany-alqay-1/channel-seg006-trim.ts", 5.920000),
     ("https://archive.org/download/kany-u-xany-alqay-1/channel-seg007.ts", 4.840000),
     ("https://archive.org/download/kany-u-xany-alqay-1/channel-seg008.ts", 6.800000),
     ("https://archive.org/download/kany-u-xany-alqay-1/channel-seg009.ts", 5.560000),
@@ -539,16 +534,8 @@ CHANNEL_SEGMENTS = [
     ("https://archive.org/download/kany-u-xany-alqay-1-c/channel-seg339.ts", 3.000000),
     ("https://archive.org/download/kany-u-xany-alqay-1-c/channel-seg340.ts", 8.120000),
     ("https://archive.org/download/kany-u-xany-alqay-1-c/channel-seg341.ts", 6.720000),
-    ("https://archive.org/download/kany-u-xany-alqay-1-c/channel-seg342.ts", 3.000000),
-    ("https://archive.org/download/kany-u-xany-alqay-1-c/channel-seg343.ts", 6.960000),
-    ("https://archive.org/download/kany-u-xany-alqay-1-c/channel-seg344.ts", 8.160000),
-    ("https://archive.org/download/kany-u-xany-alqay-2/channel-seg000.ts", 7.880000),
-    ("https://archive.org/download/kany-u-xany-alqay-2/channel-seg001.ts", 6.520000),
-    ("https://archive.org/download/kany-u-xany-alqay-2/channel-seg002.ts", 5.240000),
-    ("https://archive.org/download/kany-u-xany-alqay-2/channel-seg003.ts", 5.560000),
-    ("https://archive.org/download/kany-u-xany-alqay-2/channel-seg004.ts", 6.120000),
-    ("https://archive.org/download/kany-u-xany-alqay-2/channel-seg005.ts", 4.960000),
-    ("https://archive.org/download/kany-u-xany-alqay-2/channel-seg006.ts", 7.000000),
+    ("https://archive.org/download/kany-u-xany-alqay-1-c/channel-seg342-trim.ts", 3.120000),
+    ("https://archive.org/download/kany-u-xany-alqay-2/channel-seg006-trim.ts", 5.280000),
     ("https://archive.org/download/kany-u-xany-alqay-2/channel-seg007.ts", 5.920000),
     ("https://archive.org/download/kany-u-xany-alqay-2/channel-seg008.ts", 6.960000),
     ("https://archive.org/download/kany-u-xany-alqay-2/channel-seg009.ts", 7.360000),
@@ -924,10 +911,7 @@ CHANNEL_SEGMENTS = [
     ("https://archive.org/download/kany-u-xany-alqay-2-c/channel-seg379.ts", 5.920000),
     ("https://archive.org/download/kany-u-xany-alqay-2-c/channel-seg380.ts", 6.840000),
     ("https://archive.org/download/kany-u-xany-alqay-2-c/channel-seg381.ts", 5.160000),
-    ("https://archive.org/download/kany-u-xany-alqay-2-c/channel-seg382.ts", 9.160000),
-    ("https://archive.org/download/kany-u-xany-alqay-2-c/channel-seg383.ts", 6.880000),
-    ("https://archive.org/download/kany-u-xany-alqay-2-c/channel-seg384.ts", 3.080000),
-    ("https://archive.org/download/kany-u-xany-alqay-2-c/channel-seg385.ts", 5.320000),
+    ("https://archive.org/download/kany-u-xany-alqay-2-c/channel-seg382-trim.ts", 9.440000),
 ]
 CHANNEL_WINDOW = 4  # segments shown in the live playlist
 # Segment indexes where a new video starts (timestamps reset there).
