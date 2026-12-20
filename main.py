@@ -64,9 +64,9 @@ def generate_playlist():
     host = request.host_url.rstrip("/")
     channels = [
         {
-            "name": "تاقیکردنەوە",
+            "name": "Test Stream",
             "id": "test-stream",
-            "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+            "url": "https://test-streams.mux.dev/x36xhzz/url_0/193039199_mp4_h264_aac_hd_7.m3u8",
         },
         {"name": "24/7 Live Stream", "id": "EEaLEQkPYAk"},
     ]
@@ -76,7 +76,7 @@ def generate_playlist():
             f'#EXTINF:-1 tvg-id="{ch["id"]}" tvg-name="{ch["name"]}",{ch["name"]}'
         )
         lines.append(ch.get("url") or f"{host}/live/{ch['id']}")
-    return Response("\n".join(lines) + "\n", mimetype="audio/x-mpegurl")
+    return Response("\n".join(lines) + "\n", content_type="audio/x-mpegurl; charset=utf-8")
 
 
 if __name__ == "__main__":
