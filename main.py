@@ -120,12 +120,17 @@ def extract_with_client(client, video_id, visitor_data=None):
             timeout=10,
         )
         if response.status_code != 200:
-            return None
+            return None, f"http_{response.status_code}", None
         data = response.json()
-    except (requests.RequestException, ValueError):
-        return None
+    except (requests.RequestException, ValueError) as exc:
+        return None, "error", type(exc).__name__
     streaming_data = data.get("streamingData") or {}
-    return streaming_data.get("hlsManifestUrl")
+    playability = data.get("playabilityStatus") or {}
+    return (
+        streaming_data.get("hlsManifestUrl"),
+        playability.get("status"),
+        playability.get("reason"),
+    )
 
 
 def extract_m3u8(video_id):
@@ -136,7 +141,7 @@ def extract_m3u8(video_id):
             visitor_data = fetch_visitor_data(video_id)
             if not visitor_data:
                 continue
-        m3u8_url = extract_with_client(
+        m3u8_url, _status, _reason = extract_with_client(
             client, video_id, visitor_data if client["needs_visitor"] else None
         )
         if m3u8_url:
@@ -157,6 +162,24 @@ def play_live(video_id):
     if m3u8_url:
         return redirect(m3u8_url, code=302)
     return f"Error: Could not extract stream for '{video_id}'", 404
+
+
+@app.route("/diag/<video_id>")
+def diag(video_id):
+    if not VIDEO_ID_RE.match(video_id):
+        return "Error: invalid video id", 400
+    visitor_data = fetch_visitor_data(video_id)
+    results = {"visitor_data": bool(visitor_data), "clients": {}}
+    for client in CLIENTS:
+        m3u8_url, status, reason = extract_with_client(
+            client, video_id, visitor_data if client["needs_visitor"] else None
+        )
+        results["clients"][client["name"]] = {
+            "status": status,
+            "reason": reason,
+            "hls": bool(m3u8_url),
+        }
+    return results
 
 
 @app.route("/playlist.m3u")
