@@ -589,7 +589,7 @@ def channel_playlist():
     host = request.host_url.rstrip("/")
     lines = [
         "#EXTM3U",
-        '#EXTINF:-1 tvg-id="live-channel" tvg-name="Live Channel",Live Channel',
+        '#EXTINF:-1 tvg-id="live-channel" tvg-name="KENI U XENI",KENI U XENI',
         f"{host}/channel.m3u8",
     ]
     return Response(
