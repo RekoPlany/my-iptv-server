@@ -590,7 +590,7 @@ def channel_playlist():
     host = request.host_url.rstrip("/")
     lines = [
         "#EXTM3U",
-        '#EXTINF:-1 tvg-id="live-channel" tvg-name="KENI U XENI",KENI U XENI',
+        '#EXTINF:-1 tvg-id="live-channel" tvg-name="KENI U XENI" tvg-logo="https://archive.org/download/kany-u-xany-alqay-1/keni-u-xeni-cover.jpg",KENI U XENI',
         f"{host}/channel.m3u8",
     ]
     return Response(
