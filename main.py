@@ -63,7 +63,7 @@ def play_live(video_id):
 def generate_playlist():
     host = request.host_url.rstrip("/")
     channels = [
-        {"name": "24/7 Live Stream", "id": "hhkVU_7qZzM"},
+        {"name": "24/7 Live Stream", "id": "EEaLEQkPYAk"},
     ]
     lines = ["#EXTM3U"]
     for ch in channels:
