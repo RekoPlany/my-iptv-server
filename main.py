@@ -1,17 +1,16 @@
-import json
 import re
+
 import requests
-from flask import Flask, redirect, Response
+from flask import Flask, Response, redirect, request
 
 app = Flask(__name__)
 
+VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,20}$")
+
+
 def extract_m3u8_ios_client(video_id):
-    """
-    سەرکەوتووترین ڕێگا: فێڵکردن لە یوتوب لە ڕێگەی ناردنی داواکاری وەک ئەپی iOS
-    """
+    """وەرگرتنی بەستەری m3u8ی پەخشی ڕاستەوخۆ لە یوتیوب."""
     url = "https://www.youtube.com/youtubei/v1/player"
-    
-    # payloadی ئامادەکراوی iOS کە یوتوب هیچ کات بلۆکی ناكات
     payload = {
         "videoId": video_id,
         "context": {
@@ -22,52 +21,58 @@ def extract_m3u8_ios_client(video_id):
                 "osName": "iOS",
                 "osVersion": "17.5.1.21F90",
                 "hl": "en",
-                "gl": "US"
+                "gl": "US",
             }
-        }
+        },
     }
-    
     headers = {
         "Content-Type": "application/json",
-        "User-Agent": "com.google.ios.youtube/19.29.1 (iPhone14,3; U; CPU iOS 17_5_1 like Mac OS X; en_US)"
+        "User-Agent": (
+            "com.google.ios.youtube/19.29.1 "
+            "(iPhone14,3; U; CPU iOS 17_5_1 like Mac OS X; en_US)"
+        ),
     }
-    
     try:
         response = requests.post(url, json=payload, headers=headers, timeout=10)
-        if response.status_code == 200:
-            data = response.json()
-            
-            # وەرگرتنی لینکی m3u8 لە بەشی streamingData
-            streaming_data = data.get("streamingData", {})
-            hls_manifest_url = streaming_data.get("hlsManifestUrl")
-            
-            if hls_manifest_url:
-                return hls_manifest_url
-    except Exception as e:
-        print(f"Error fetching stream: {e}")
-        
-    return None
+        if response.status_code != 200:
+            return None
+        data = response.json()
+    except (requests.RequestException, ValueError):
+        return None
 
-@app.route('/live/<video_id>')
+    streaming_data = data.get("streamingData") or {}
+    return streaming_data.get("hlsManifestUrl")
+
+
+@app.route("/")
+def index():
+    return "IPTV server is running. Use /playlist.m3u or /live/<video_id>."
+
+
+@app.route("/live/<video_id>")
 def play_live(video_id):
-    # کاتێک لینکەکە دەکرێتەوە ڕاستەوخۆ دەچێتە سەر لینکی m3u8ی نوێ
+    if not VIDEO_ID_RE.match(video_id):
+        return "Error: invalid video id", 400
     m3u8_url = extract_m3u8_ios_client(video_id)
     if m3u8_url:
         return redirect(m3u8_url, code=302)
     return f"Error: Could not extract stream for '{video_id}'", 404
 
-@app.route('/playlist.m3u')
-def generate_playlist():
-    host = Flask.request.host_url
-    # کەناڵی لایڤی ۲٤/٧ی خۆت
-    channels = [
-        {"name": "24/7 Live Stream", "id": "hhkVU_7qZzM"}
-    ]
-    m3u_content = "#EXTM3U\n"
-    for ch in channels:
-        m3u_content += f'#EXTINF:-1 tvg-id="{ch["id"]}" tvg-name="{ch["name"]}", {ch["name"]}\n'
-        m3u_content += f'{host}live/{ch["id"]}\n'
-    return Response(m3u_content, mimetype='text/plain')
 
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000)
+@app.route("/playlist.m3u")
+def generate_playlist():
+    host = request.host_url.rstrip("/")
+    channels = [
+        {"name": "24/7 Live Stream", "id": "hhkVU_7qZzM"},
+    ]
+    lines = ["#EXTM3U"]
+    for ch in channels:
+        lines.append(
+            f'#EXTINF:-1 tvg-id="{ch["id"]}" tvg-name="{ch["name"]}",{ch["name"]}'
+        )
+        lines.append(f"{host}/live/{ch['id']}")
+    return Response("\n".join(lines) + "\n", mimetype="audio/x-mpegurl")
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
