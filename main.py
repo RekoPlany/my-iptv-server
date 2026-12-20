@@ -580,7 +580,8 @@ def channel_live():
         "\n".join(lines) + "\n",
         content_type="application/vnd.apple.mpegurl; charset=utf-8",
     )
-    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    response.headers["Cache-Control"] = "public, max-age=0, s-maxage=3, stale-while-revalidate=6"
+    response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=3, stale-while-revalidate=6"
     return response
 
 
