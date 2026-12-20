@@ -6,42 +6,142 @@ from flask import Flask, Response, redirect, request
 app = Flask(__name__)
 
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,20}$")
+VISITOR_DATA_RE = re.compile(r'"visitorData":"([^"]+)"')
 
-
-def extract_m3u8_ios_client(video_id):
-    """وەرگرتنی بەستەری m3u8ی پەخشی ڕاستەوخۆ لە یوتیوب."""
-    url = "https://www.youtube.com/youtubei/v1/player"
-    payload = {
-        "videoId": video_id,
+# YouTube no longer returns an HLS manifest to the plain IOS client
+# (it now requires a PO token). These clients still return
+# streamingData.hlsManifestUrl for live streams; ios_producer needs
+# no visitor data, the other two are tried with visitor data taken
+# from the watch page.
+CLIENTS = [
+    {
+        "name": "IOS_PRODUCER",
+        "id": "92",
+        "needs_visitor": False,
         "context": {
             "client": {
-                "clientName": "IOS",
-                "clientVersion": "19.29.1",
-                "deviceModel": "iPhone14,3",
-                "osName": "iOS",
-                "osVersion": "17.5.1.21F90",
+                "clientName": "IOS_PRODUCER",
+                "clientVersion": "0.147.945",
+                "deviceMake": "Apple",
+                "deviceModel": "iPhone16,2",
+                "osName": "iPhone",
+                "osVersion": "18.3.2.22D82",
                 "hl": "en",
-                "gl": "US",
             }
         },
-    }
+        "user_agent": (
+            "com.google.ios.youtubeproducer/0.147.945 "
+            "(iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
+        ),
+    },
+    {
+        "name": "VISIONOS",
+        "id": "101",
+        "needs_visitor": True,
+        "context": {
+            "client": {
+                "clientName": "VISIONOS",
+                "clientVersion": "1.02",
+                "deviceMake": "Apple",
+                "deviceModel": "RealityDevice17,1",
+                "osName": "visionOS",
+                "osVersion": "26.5.23O471",
+                "hl": "en",
+            }
+        },
+        "user_agent": (
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) "
+            "AppleWebKit/605.1.15 (KHTML, like Gecko) "
+            "Version/26.0 Safari/605.1.15"
+        ),
+    },
+    {
+        "name": "ANDROID_VR",
+        "id": "28",
+        "needs_visitor": True,
+        "context": {
+            "client": {
+                "clientName": "ANDROID_VR",
+                "clientVersion": "1.65.10",
+                "deviceMake": "Oculus",
+                "deviceModel": "Quest 3",
+                "androidSdkVersion": 32,
+                "osName": "Android",
+                "osVersion": "12L",
+                "hl": "en",
+            }
+        },
+        "user_agent": (
+            "com.google.android.apps.youtube.vr.oculus/1.65.10 "
+            "(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"
+        ),
+    },
+]
+
+
+def fetch_visitor_data(video_id):
+    try:
+        response = requests.get(
+            f"https://www.youtube.com/watch?v={video_id}",
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                    "AppleWebKit/605.1.15 (KHTML, like Gecko) "
+                    "Version/15.5 Safari/605.1.15"
+                ),
+                "Accept-Language": "en-US",
+            },
+            timeout=10,
+        )
+        if response.status_code != 200:
+            return None
+        match = VISITOR_DATA_RE.search(response.text)
+        return match.group(1) if match else None
+    except requests.RequestException:
+        return None
+
+
+def extract_with_client(client, video_id, visitor_data=None):
+    context = {"client": dict(client["context"]["client"])}
     headers = {
         "Content-Type": "application/json",
-        "User-Agent": (
-            "com.google.ios.youtube/19.29.1 "
-            "(iPhone14,3; U; CPU iOS 17_5_1 like Mac OS X; en_US)"
-        ),
+        "User-Agent": client["user_agent"],
+        "X-YouTube-Client-Name": client["id"],
+        "X-YouTube-Client-Version": context["client"]["clientVersion"],
     }
+    if visitor_data:
+        context["client"]["visitorData"] = visitor_data
+        headers["X-Goog-Visitor-Id"] = visitor_data
     try:
-        response = requests.post(url, json=payload, headers=headers, timeout=10)
+        response = requests.post(
+            "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+            json={"videoId": video_id, "context": context},
+            headers=headers,
+            timeout=10,
+        )
         if response.status_code != 200:
             return None
         data = response.json()
     except (requests.RequestException, ValueError):
         return None
-
     streaming_data = data.get("streamingData") or {}
     return streaming_data.get("hlsManifestUrl")
+
+
+def extract_m3u8(video_id):
+    """وەرگرتنی بەستەری m3u8ی پەخشی ڕاستەوخۆ لە یوتیوب."""
+    visitor_data = None
+    for client in CLIENTS:
+        if client["needs_visitor"] and visitor_data is None:
+            visitor_data = fetch_visitor_data(video_id)
+            if not visitor_data:
+                continue
+        m3u8_url = extract_with_client(
+            client, video_id, visitor_data if client["needs_visitor"] else None
+        )
+        if m3u8_url:
+            return m3u8_url
+    return None
 
 
 @app.route("/")
@@ -53,7 +153,7 @@ def index():
 def play_live(video_id):
     if not VIDEO_ID_RE.match(video_id):
         return "Error: invalid video id", 400
-    m3u8_url = extract_m3u8_ios_client(video_id)
+    m3u8_url = extract_m3u8(video_id)
     if m3u8_url:
         return redirect(m3u8_url, code=302)
     return f"Error: Could not extract stream for '{video_id}'", 404
