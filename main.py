@@ -1,4 +1,5 @@
 import re
+import time
 
 import requests
 from flask import Flask, Response, redirect, request
@@ -180,6 +181,80 @@ def diag(video_id):
             "hls": bool(m3u8_url),
         }
     return results
+
+
+# --- Pseudo-live channel -------------------------------------------------
+# Videos are split into small HLS segments hosted outside this server.
+# This route acts as the clock: from the current time it works out which
+# segment is "on air" right now and returns a live playlist window, so
+# every viewer sees the same point and the loop never stops. The player
+# downloads the segments directly from the segment host; this server
+# only returns a tiny text playlist.
+CHANNEL_START = 1797724800  # 2026-12-20 00:00:00 UTC, loop start
+CHANNEL_SEGMENT_BASE = (
+    "https://raw.githubusercontent.com/RekoPlany/my-iptv-server"
+    "/main/segments/channel1/"
+)
+# (file name, duration in seconds) in broadcast order.
+CHANNEL_SEGMENTS = [
+    ("seg000.ts", 8.333333),
+    ("seg001.ts", 8.333333),
+    ("seg002.ts", 8.333333),
+    ("seg003.ts", 8.333333),
+    ("seg004.ts", 4.466667),
+]
+CHANNEL_WINDOW = 4  # segments shown in the live playlist
+
+
+@app.route("/channel.m3u8")
+def channel_live():
+    total = sum(duration for _name, duration in CHANNEL_SEGMENTS)
+    elapsed = max(0.0, time.time() - CHANNEL_START)
+    cycle = int(elapsed // total)
+    position = elapsed - cycle * total
+    # Index of the segment on air now.
+    current = len(CHANNEL_SEGMENTS) - 1
+    acc = 0.0
+    for idx, (_name, duration) in enumerate(CHANNEL_SEGMENTS):
+        if position < acc + duration:
+            current = idx
+            break
+        acc += duration
+    # Global sequence number of the current segment.
+    current_seq = cycle * len(CHANNEL_SEGMENTS) + current
+    first_seq = current_seq - (CHANNEL_WINDOW - 1)
+    lines = [
+        "#EXTM3U",
+        "#EXT-X-VERSION:3",
+        "#EXT-X-TARGETDURATION:9",
+        f"#EXT-X-MEDIA-SEQUENCE:{first_seq}",
+    ]
+    for seq in range(first_seq, current_seq + 1):
+        idx = seq % len(CHANNEL_SEGMENTS)
+        if idx == 0 and seq != first_seq:
+            lines.append("#EXT-X-DISCONTINUITY")
+        name, duration = CHANNEL_SEGMENTS[idx]
+        lines.append(f"#EXTINF:{duration:.6f},")
+        lines.append(CHANNEL_SEGMENT_BASE + name)
+    response = Response(
+        "\n".join(lines) + "\n",
+        content_type="application/vnd.apple.mpegurl; charset=utf-8",
+    )
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return response
+
+
+@app.route("/channel-playlist.m3u")
+def channel_playlist():
+    host = request.host_url.rstrip("/")
+    lines = [
+        "#EXTM3U",
+        '#EXTINF:-1 tvg-id="live-channel" tvg-name="Live Channel",Live Channel',
+        f"{host}/channel.m3u8",
+    ]
+    return Response(
+        "\n".join(lines) + "\n", content_type="audio/x-mpegurl; charset=utf-8"
+    )
 
 
 @app.route("/playlist.m3u")
