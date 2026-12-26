@@ -2282,9 +2282,12 @@ CHANNEL_SEGMENTS = [
     ("https://archive.org/download/kany-u-xany-alqay-6-d/channel-seg336.ts", 6.000000),
     ("https://archive.org/download/kany-u-xany-alqay-6-d/channel-seg337.ts", 4.760000),
 ]
-CHANNEL_WINDOW = 4  # segments shown in the live playlist
+CHANNEL_WINDOW = 10  # segments shown in the live playlist
 # Segment indexes where a new video starts (timestamps reset there).
-CHANNEL_DISCONTINUITY_AT = {0, 337, 714, 1047, 1408, 1740}
+# 1/336/338/713: trim segments whose internal timestamps jump/reset.
+# Episode 6 (1740-2077): every segment restarts its timestamps at 1.48s,
+# so mark each one until its segments are rebuilt with continuous PTS.
+CHANNEL_DISCONTINUITY_AT = {0, 1, 336, 337, 338, 713, 714, 1047, 1408} | set(range(1740, 2078))
 
 
 @app.route("/channel.m3u8")
