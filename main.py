@@ -1,3 +1,4 @@
+import random
 import re
 import time
 
@@ -5618,6 +5619,50 @@ CHANNEL_WINDOW = 10  # segments shown in the live playlist
 # only its first segment (1740) is a discontinuity, like other episodes.
 CHANNEL_DISCONTINUITY_AT = {0, 1, 336, 337, 338, 713, 714, 1047, 1408, 1740, 2078, 2412, 2741, 3083, 3464, 3794, 4109, 4463, 4760, 5063}
 
+# Shuffle cycle (owner rule 2026-12-29): episodes/videos play in random
+# order, each exactly once per cycle, a different shuffle next cycle.
+# CHANNEL_BLOCK_STARTS = first segment index of each episode/video block
+# in CHANNEL_SEGMENTS. When a new video is appended, add its segments to
+# CHANNEL_SEGMENTS and its first index here (and to
+# CHANNEL_DISCONTINUITY_AT); it then joins the shuffle automatically.
+CHANNEL_BLOCK_STARTS = [0, 337, 714, 1047, 1408, 1740, 2078, 2412, 2741, 3083, 3464, 3794, 4109, 4463, 4760, 5063]
+_CHANNEL_ORDER_CACHE = {}
+
+
+def _channel_blocks():
+    starts = sorted(set(CHANNEL_BLOCK_STARTS))
+    blocks = []
+    for i, start in enumerate(starts):
+        end = starts[i + 1] if i + 1 < len(starts) else len(CHANNEL_SEGMENTS)
+        if start < end:
+            blocks.append(list(range(start, end)))
+    return blocks
+
+
+def _channel_raw_order(cycle):
+    blocks = _channel_blocks()
+    order = list(range(len(blocks)))
+    random.Random(20261229 + cycle).shuffle(order)
+    return order, blocks
+
+
+def _channel_order(cycle):
+    """Segment indexes in shuffled episode order for this cycle."""
+    if cycle in _CHANNEL_ORDER_CACHE:
+        return _CHANNEL_ORDER_CACHE[cycle]
+    order, blocks = _channel_raw_order(cycle)
+    if len(order) > 2:
+        prev_order, _ = _channel_raw_order(cycle - 1)
+        # Never play the same episode last in one cycle and first in the next.
+        if order[0] == prev_order[-1]:
+            order[0], order[1] = order[1], order[0]
+    segments = [idx for block in order for idx in blocks[block]]
+    if len(_CHANNEL_ORDER_CACHE) > 4:
+        _CHANNEL_ORDER_CACHE.clear()
+    _CHANNEL_ORDER_CACHE[cycle] = segments
+    return segments
+
+
 
 @app.route("/channel.m3u8")
 def channel_live():
@@ -5625,12 +5670,14 @@ def channel_live():
     elapsed = max(0.0, time.time() - CHANNEL_START)
     cycle = int(elapsed // total)
     position = elapsed - cycle * total
-    # Index of the segment on air now.
-    current = len(CHANNEL_SEGMENTS) - 1
+    # Position of the segment on air now within this cycle's shuffle.
+    order = _channel_order(cycle)
+    current = len(order) - 1
     acc = 0.0
-    for idx, (_name, duration) in enumerate(CHANNEL_SEGMENTS):
+    for pos, idx in enumerate(order):
+        duration = CHANNEL_SEGMENTS[idx][1]
         if position < acc + duration:
-            current = idx
+            current = pos
             break
         acc += duration
     # Global sequence number of the current segment.
@@ -5643,7 +5690,8 @@ def channel_live():
         f"#EXT-X-MEDIA-SEQUENCE:{first_seq}",
     ]
     for seq in range(first_seq, current_seq + 1):
-        idx = seq % len(CHANNEL_SEGMENTS)
+        seq_cycle, seq_pos = divmod(seq, len(CHANNEL_SEGMENTS))
+        idx = _channel_order(seq_cycle)[seq_pos]
         if idx in CHANNEL_DISCONTINUITY_AT and seq != first_seq:
             lines.append("#EXT-X-DISCONTINUITY")
         name, duration = CHANNEL_SEGMENTS[idx]
