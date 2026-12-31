@@ -8051,6 +8051,65 @@ def channel_live():
     return response
 
 
+# --- Second channel: سێ بە چوار (owner rule 2026-12-31) -----------------
+# Completely separate from KENI U XENI: its own segment list, never mixed.
+# Trim/quality/size rules for this drama are NOT decided yet; do not
+# segment/process its episodes until the owner decides. When episodes are
+# added later, append their segments ONLY here and their first index to
+# CHANNEL2_BLOCK_STARTS / CHANNEL2_DISCONTINUITY_AT.
+CHANNEL2_START = 1798761600  # loop start epoch
+CHANNEL2_SEGMENTS = [
+]
+CHANNEL2_BLOCK_STARTS = []
+CHANNEL2_DISCONTINUITY_AT = set()
+CHANNEL2_WINDOW = 10
+
+
+@app.route("/channel2.m3u8")
+def channel2_live():
+    if not CHANNEL2_SEGMENTS:
+        # No episodes yet: valid empty HLS so the playlist/app does not
+        # break; the channel shows nothing until the first episode is added.
+        body = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-ENDLIST\n"
+        response = Response(body, content_type="application/vnd.apple.mpegurl; charset=utf-8")
+        response.headers["Cache-Control"] = "public, max-age=0, s-maxage=3, stale-while-revalidate=6"
+        response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=3, stale-while-revalidate=6"
+        return response
+    total = sum(duration for _name, duration in CHANNEL2_SEGMENTS)
+    elapsed = max(0.0, time.time() - CHANNEL2_START)
+    cycle = int(elapsed // total)
+    position = elapsed - cycle * total
+    current = len(CHANNEL2_SEGMENTS) - 1
+    acc = 0.0
+    for pos, (_name, duration) in enumerate(CHANNEL2_SEGMENTS):
+        if position < acc + duration:
+            current = pos
+            break
+        acc += duration
+    current_seq = cycle * len(CHANNEL2_SEGMENTS) + current
+    first_seq = current_seq - (CHANNEL2_WINDOW - 1)
+    lines = [
+        "#EXTM3U",
+        "#EXT-X-VERSION:3",
+        f"#EXT-X-TARGETDURATION:{int(max(d for _n, d in CHANNEL2_SEGMENTS)) + 1}",
+        f"#EXT-X-MEDIA-SEQUENCE:{first_seq}",
+    ]
+    for seq in range(first_seq, current_seq + 1):
+        idx = seq % len(CHANNEL2_SEGMENTS)
+        if idx in CHANNEL2_DISCONTINUITY_AT and seq != first_seq:
+            lines.append("#EXT-X-DISCONTINUITY")
+        name, duration = CHANNEL2_SEGMENTS[idx]
+        lines.append(f"#EXTINF:{duration:.6f},")
+        lines.append(name)
+    response = Response(
+        "\n".join(lines) + "\n",
+        content_type="application/vnd.apple.mpegurl; charset=utf-8",
+    )
+    response.headers["Cache-Control"] = "public, max-age=0, s-maxage=3, stale-while-revalidate=6"
+    response.headers["Vercel-CDN-Cache-Control"] = "public, s-maxage=3, stale-while-revalidate=6"
+    return response
+
+
 @app.route("/channel-playlist.m3u")
 def channel_playlist():
     host = request.host_url.rstrip("/")
@@ -8058,6 +8117,8 @@ def channel_playlist():
         "#EXTM3U",
         '#EXTINF:-1 tvg-id="live-channel" tvg-name="KENI U XENI" tvg-logo="https://keni-u-xeni-segments.pages.dev/keni-u-xeni-cover.jpg",KENI U XENI',
         f"{host}/channel.m3u8",
+        '#EXTINF:-1 tvg-id="se-ba-chwar" tvg-name="سێ بە چوار",سێ بە چوار',
+        f"{host}/channel2.m3u8",
     ]
     return Response(
         "\n".join(lines) + "\n", content_type="audio/x-mpegurl; charset=utf-8"
