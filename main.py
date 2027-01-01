@@ -9401,14 +9401,12 @@ CHANNEL_DISCONTINUITY_AT = {0, 1, 336, 337, 338, 713, 714, 1047, 1408, 1740, 207
 
 # Shuffle cycle (owner rules 2026-12-29 and 2027-01-02): episodes play
 # in random order, each exactly once per cycle, a different shuffle next
-# cycle, and episodes of the same series never play back to back: they
-# alternate (e.g. Kany u Xany, FOX, Kany u Xany, FOX, ...). When the
-# smaller series runs out of episodes in a cycle, some of its episodes
-# repeat (chosen randomly each cycle) to fill the alternating slots, so
-# alternation never breaks. A cycle therefore starts with the larger
-# series and ends with the smaller one, and the boundary between cycles
-# alternates too. Cycle length varies slightly with the repeated
-# episodes, so the clock position is found by walking cycle durations.
+# cycle, and episodes of the same series are kept apart as much as the
+# counts allow (e.g. Kany u Xany, FOX, Kany u Xany, FOX, ...). No
+# episode repeats within a cycle; with unequal counts a few places
+# where two episodes of the same series play back to back are
+# unavoidable and fine (owner rule 2027-01-02) -- they are spread
+# randomly through the cycle, never clustered.
 # CHANNEL_BLOCK_STARTS = first segment index of each episode/video block
 # in CHANNEL_SEGMENTS. CHANNEL_BLOCK_GROUPS = series of each block in the
 # same order (0 = Kany u Xany, 1 = FOX). When a new video is appended,
@@ -9419,7 +9417,6 @@ CHANNEL_DISCONTINUITY_AT = {0, 1, 336, 337, 338, 713, 714, 1047, 1408, 1740, 207
 CHANNEL_BLOCK_STARTS = [0, 337, 714, 1047, 1408, 1740, 2078, 2412, 2741, 3083, 3462, 3792, 4107, 4461, 4758, 5061, 5395, 5728, 6055, 6397, 6713, 7017, 7438, 7724, 8011, 8313, 8581, 8889]
 CHANNEL_BLOCK_GROUPS = [0] * 16 + [1] * 12
 _CHANNEL_ORDER_CACHE = {}
-_CHANNEL_CYCLE_CACHE = {}
 
 
 def _channel_blocks():
@@ -9430,43 +9427,6 @@ def _channel_blocks():
         if start < end:
             blocks.append(list(range(start, end)))
     return blocks
-
-
-def _pad_with_repeats(items, slots, rng):
-    """Extend items to `slots` entries by repeating some of them.
-
-    Repeats are chosen randomly (distinct while possible) and placed so
-    the same episode never appears in neighbouring slots of its series.
-    """
-    if len(items) >= slots:
-        return items[:slots]
-    need = slots - len(items)
-    repeats = []
-    while len(repeats) < need:
-        pool = list(items)
-        rng.shuffle(pool)
-        repeats.extend(pool[:need - len(repeats)])
-    for _attempt in range(200):
-        result = list(items)
-        for episode in repeats:
-            positions = list(range(len(result) + 1))
-            rng.shuffle(positions)
-            placed = False
-            for pos in positions:
-                neighbours = result[max(0, pos - 2):pos] + result[pos:pos + 2]
-                if episode not in neighbours:
-                    result.insert(pos, episode)
-                    placed = True
-                    break
-            if not placed:
-                break
-        else:
-            return result
-    # Fallback (tiny series): accept the closest spacing available.
-    result = list(items)
-    for episode in repeats:
-        result.insert(rng.randrange(len(result) + 1), episode)
-    return result
 
 
 def _channel_raw_order(cycle):
@@ -9481,13 +9441,37 @@ def _channel_raw_order(cycle):
     if len(groups) == 1:
         return next(iter(groups.values())), blocks
     if len(groups) == 2:
-        # Larger series first (group order breaks ties, so every cycle
-        # starts with the same series and ends with the other one).
         (group_a, items_a), (group_b, items_b) = sorted(
-            groups.items(), key=lambda kv: (-len(kv[1]), kv[0])
+            groups.items(), key=lambda kv: len(kv[1]), reverse=True
         )
-        slots_b = _pad_with_repeats(items_b, len(items_a), rng)
-        order = [item for pair in zip(items_a, slots_b) for item in pair]
+        if len(items_a) == len(items_b):
+            # Perfect alternation; seeded choice of which series starts.
+            first, second = (items_a, items_b) if rng.random() < 0.5 else (items_b, items_a)
+            order = [item for pair in zip(first, second) for item in pair]
+            return order, blocks
+        # Larger series fills the gaps around the smaller series: one in
+        # every gap first (no two smaller-series episodes together), then
+        # the unavoidable extras go one each into randomly chosen gaps,
+        # interior gaps first so the cycle does not start/end with a pair.
+        gaps = [1] * (len(items_b) + 1)
+        extra = len(items_a) - (len(items_b) + 1)
+        interior = list(range(1, len(gaps) - 1))
+        rng.shuffle(interior)
+        ends = [0, len(gaps) - 1]
+        rng.shuffle(ends)
+        spots = interior + ends
+        i = 0
+        while extra > 0:
+            gaps[spots[i % len(spots)]] += 1
+            extra -= 1
+            i += 1
+        order = []
+        pos = 0
+        for gap_i, gap_size in enumerate(gaps):
+            order.extend(items_a[pos:pos + gap_size])
+            pos += gap_size
+            if gap_i < len(items_b):
+                order.append(items_b[gap_i])
         return order, blocks
     # More than two series: smooth weighted round-robin keeps each series
     # spread evenly through the cycle.
@@ -9512,6 +9496,18 @@ def _channel_order(cycle):
     if cycle in _CHANNEL_ORDER_CACHE:
         return _CHANNEL_ORDER_CACHE[cycle]
     order, blocks = _channel_raw_order(cycle)
+    if len(order) > 2:
+        prev_order, _ = _channel_raw_order(cycle - 1)
+        # Never play the same episode last in one cycle and first in the
+        # next: swap the first episode with a later one of the same series
+        # so the alternation pattern is unchanged.
+        if order[0] == prev_order[-1]:
+            def group_of(block_idx):
+                return CHANNEL_BLOCK_GROUPS[block_idx] if block_idx < len(CHANNEL_BLOCK_GROUPS) else 1
+            for j in range(1, len(order)):
+                if group_of(order[j]) == group_of(order[0]) and order[j] != prev_order[-1]:
+                    order[0], order[j] = order[j], order[0]
+                    break
     segments = [idx for block in order for idx in blocks[block]]
     if len(_CHANNEL_ORDER_CACHE) > 4:
         _CHANNEL_ORDER_CACHE.clear()
@@ -9519,34 +9515,12 @@ def _channel_order(cycle):
     return segments
 
 
-def _channel_cycle_stats(cycle):
-    """(segment count, duration) of one cycle; repeats make it vary."""
-    if cycle not in _CHANNEL_CYCLE_CACHE:
-        segments = _channel_order(cycle)
-        duration = sum(CHANNEL_SEGMENTS[idx][1] for idx in segments)
-        if len(_CHANNEL_CYCLE_CACHE) > 4096:
-            _CHANNEL_CYCLE_CACHE.clear()
-        _CHANNEL_CYCLE_CACHE[cycle] = (len(segments), duration)
-    return _CHANNEL_CYCLE_CACHE[cycle]
-
-
-def _channel_locate(elapsed):
-    """(cycle, position in cycle, segments before cycle) for clock time."""
-    cycle = 0
-    seq_offset = 0
-    while True:
-        seg_count, duration = _channel_cycle_stats(cycle)
-        if elapsed < duration:
-            return cycle, elapsed, seq_offset
-        elapsed -= duration
-        seq_offset += seg_count
-        cycle += 1
-
-
 @app.route("/channel.m3u8")
 def channel_live():
+    total = sum(duration for _name, duration in CHANNEL_SEGMENTS)
     elapsed = max(0.0, time.time() - CHANNEL_START)
-    cycle, position, seq_offset = _channel_locate(elapsed)
+    cycle = int(elapsed // total)
+    position = elapsed - cycle * total
     # Position of the segment on air now within this cycle's shuffle.
     order = _channel_order(cycle)
     current = len(order) - 1
@@ -9558,7 +9532,7 @@ def channel_live():
             break
         acc += duration
     # Global sequence number of the current segment.
-    current_seq = seq_offset + current
+    current_seq = cycle * len(CHANNEL_SEGMENTS) + current
     first_seq = current_seq - (CHANNEL_WINDOW - 1)
     lines = [
         "#EXTM3U",
@@ -9567,14 +9541,8 @@ def channel_live():
         f"#EXT-X-MEDIA-SEQUENCE:{first_seq}",
     ]
     for seq in range(first_seq, current_seq + 1):
-        seq_cycle, seq_offset_at = cycle, seq_offset
-        while seq < seq_offset_at:
-            seq_cycle -= 1
-            seq_offset_at -= _channel_cycle_stats(seq_cycle)[0]
-        while seq >= seq_offset_at + _channel_cycle_stats(seq_cycle)[0]:
-            seq_offset_at += _channel_cycle_stats(seq_cycle)[0]
-            seq_cycle += 1
-        idx = _channel_order(seq_cycle)[seq - seq_offset_at]
+        seq_cycle, seq_pos = divmod(seq, len(CHANNEL_SEGMENTS))
+        idx = _channel_order(seq_cycle)[seq_pos]
         if idx in CHANNEL_DISCONTINUITY_AT and seq != first_seq:
             lines.append("#EXT-X-DISCONTINUITY")
         name, duration = CHANNEL_SEGMENTS[idx]
