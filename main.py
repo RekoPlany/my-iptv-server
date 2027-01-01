@@ -10943,7 +10943,7 @@ def channel_playlist():
         "#EXTM3U",
         '#EXTINF:-1 tvg-id="live-channel" tvg-name="KENI U XENI" tvg-logo="https://keni-u-xeni-segments.pages.dev/keni-u-xeni-cover.jpg",KENI U XENI',
         f"{host}/channel.m3u8",
-        '#EXTINF:-1 tvg-id="se-ba-chwar" tvg-name="سێ بە چوار",سێ بە چوار',
+        '#EXTINF:-1 tvg-id="se-ba-chwar" tvg-name="سێ بە چوار" tvg-logo="https://keni-u-xeni-segments.pages.dev/se-bachwar-cover.jpg",سێ بە چوار',
         f"{host}/channel2.m3u8",
     ]
     return Response(
