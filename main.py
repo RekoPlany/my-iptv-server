@@ -1636,7 +1636,7 @@ CHANNEL_SEGMENTS = [
     ("https://keni-u-xeni-segments.pages.dev/seg1404.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg1405.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg1406.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg1407.ts", 6.000000),
+    ("https://keni-u-xeni-segments.pages.dev/seg1407-trim.ts", 2.023222),
     ("https://keni-u-xeni-segments.pages.dev/seg1408.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg1409.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg1410.ts", 6.000000),
@@ -2306,7 +2306,7 @@ CHANNEL_SEGMENTS = [
     ("https://keni-u-xeni-segments.pages.dev/seg2074.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg2075.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg2076.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg2077.ts", 4.760000),
+    ("https://keni-u-xeni-segments.pages.dev/seg2077-trim.ts", 1.303222),
     ("https://keni-u-xeni-segments.pages.dev/seg2078.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg2079.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg2080.ts", 6.000000),
@@ -2969,7 +2969,7 @@ CHANNEL_SEGMENTS = [
     ("https://keni-u-xeni-segments.pages.dev/seg2737.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg2738.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg2739.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg2740.ts", 5.320000),
+    ("https://keni-u-xeni-segments.pages.dev/seg2740-trim.ts", 1.543222),
     ("https://keni-u-xeni-segments.pages.dev/seg2741.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg2742.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg2743.ts", 6.000000),
@@ -3311,7 +3311,7 @@ CHANNEL_SEGMENTS = [
     ("https://keni-u-xeni-segments.pages.dev/seg3079.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg3080.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg3081.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg3082.ts", 5.960000),
+    ("https://keni-u-xeni-segments.pages.dev/seg3082-trim.ts", 1.543222),
     ("https://keni-u-xeni-segments.pages.dev/seg3083.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg3084.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg3085.ts", 6.000000),
@@ -3688,11 +3688,9 @@ CHANNEL_SEGMENTS = [
     ("https://keni-u-xeni-segments.pages.dev/seg3456.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg3457.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg3458.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg3459.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg3460.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg3461.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg3462.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg3463.ts", 1.840000),
+    ("https://keni-u-xeni-segments.pages.dev/seg3459-trim.ts", 6.023222),
+    ("https://keni-u-xeni-segments.pages.dev/seg3460-trim.ts", 5.957911),
+    ("https://keni-u-xeni-segments.pages.dev/seg3461-trim.ts", 5.023222),
     ("https://keni-u-xeni-segments.pages.dev/seg3464.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg3465.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg3466.ts", 6.000000),
@@ -6285,8 +6283,7 @@ CHANNEL_SEGMENTS = [
     ("https://keni-u-xeni-segments.pages.dev/seg6053.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg6054.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg6055.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg6056.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg6057.ts", 1.240000),
+    ("https://keni-u-xeni-segments.pages.dev/seg6056-trim.ts", 2.783222),
     ("https://keni-u-xeni-segments.pages.dev/seg6058.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg6059.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg6060.ts", 6.000000),
@@ -6944,9 +6941,7 @@ CHANNEL_SEGMENTS = [
     ("https://keni-u-xeni-segments.pages.dev/seg6712.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg6713.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg6714.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg6715.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg6716.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg6717.ts", 0.960000),
+    ("https://keni-u-xeni-segments.pages.dev/seg6715-trim.ts", 1.983222),
     ("https://keni-u-xeni-segments.pages.dev/seg6718.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg6719.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg6720.ts", 6.000000),
@@ -7671,13 +7666,7 @@ CHANNEL_SEGMENTS = [
     ("https://keni-u-xeni-segments.pages.dev/seg7439.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg7440.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg7441.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg7442.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg7443.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg7444.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg7445.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg7446.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg7447.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg7448.ts", 3.560000),
+    ("https://keni-u-xeni-segments.pages.dev/seg7442-trim.ts", 1.103223),
     ("https://keni-u-xeni-segments.pages.dev/seg7449.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg7450.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg7451.ts", 6.000000),
@@ -9128,21 +9117,14 @@ CHANNEL_SEGMENTS = [
     ("https://keni-u-xeni-segments.pages.dev/seg9322.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg9323.ts", 6.000000),
     ("https://keni-u-xeni-segments.pages.dev/seg9324.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg9325.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg9326.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg9327.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg9328.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg9329.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg9330.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg9331.ts", 6.000000),
-    ("https://keni-u-xeni-segments.pages.dev/seg9332.ts", 0.800000),
+    ("https://keni-u-xeni-segments.pages.dev/seg9325-trim.ts", 3.343222),
 ]
 CHANNEL_WINDOW = 10  # segments shown in the live playlist
 # Segment indexes where a new video starts (timestamps reset there).
 # 1/336/338/713: trim segments whose internal timestamps jump/reset.
 # Episode 6 segments were rebuilt with continuous timestamps (-v2 names);
 # only its first segment (1740) is a discontinuity, like other episodes.
-CHANNEL_DISCONTINUITY_AT = {0, 1, 336, 337, 338, 713, 714, 1047, 1408, 1740, 2078, 2412, 2741, 3083, 3464, 3794, 4109, 4463, 4760, 5063, 5397, 5730, 6058, 6400, 6718, 7022, 7449, 7735, 8022, 8324, 8592}
+CHANNEL_DISCONTINUITY_AT = {0, 1, 336, 337, 338, 713, 714, 1047, 1408, 1740, 2078, 2412, 2741, 3083, 3462, 3792, 4107, 4461, 4758, 5061, 5395, 5728, 6055, 6397, 6713, 7017, 7438, 7724, 8011, 8313, 8581}
 
 # Shuffle cycle (owner rule 2026-12-29): episodes/videos play in random
 # order, each exactly once per cycle, a different shuffle next cycle.
@@ -9150,7 +9132,7 @@ CHANNEL_DISCONTINUITY_AT = {0, 1, 336, 337, 338, 713, 714, 1047, 1408, 1740, 207
 # in CHANNEL_SEGMENTS. When a new video is appended, add its segments to
 # CHANNEL_SEGMENTS and its first index here (and to
 # CHANNEL_DISCONTINUITY_AT); it then joins the shuffle automatically.
-CHANNEL_BLOCK_STARTS = [0, 337, 714, 1047, 1408, 1740, 2078, 2412, 2741, 3083, 3464, 3794, 4109, 4463, 4760, 5063, 5397, 5730, 6058, 6400, 6718, 7022, 7449, 7735, 8022, 8324, 8592]
+CHANNEL_BLOCK_STARTS = [0, 337, 714, 1047, 1408, 1740, 2078, 2412, 2741, 3083, 3462, 3792, 4107, 4461, 4758, 5061, 5395, 5728, 6055, 6397, 6713, 7017, 7438, 7724, 8011, 8313, 8581]
 _CHANNEL_ORDER_CACHE = {}
 
 
