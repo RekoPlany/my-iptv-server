@@ -9399,13 +9399,21 @@ CHANNEL_WINDOW = 10  # segments shown in the live playlist
 # only its first segment (1740) is a discontinuity, like other episodes.
 CHANNEL_DISCONTINUITY_AT = {0, 1, 336, 337, 338, 713, 714, 1047, 1408, 1740, 2078, 2412, 2741, 3083, 3462, 3792, 4107, 4461, 4758, 5061, 5395, 5728, 6055, 6397, 6713, 7017, 7438, 7724, 8011, 8313, 8581, 8889}
 
-# Shuffle cycle (owner rule 2026-12-29): episodes/videos play in random
-# order, each exactly once per cycle, a different shuffle next cycle.
+# Shuffle cycle (owner rules 2026-12-29 and 2027-01-02): episodes play
+# in random order, each exactly once per cycle, a different shuffle next
+# cycle, and episodes of the same series are kept apart as much as the
+# counts allow (e.g. Kany u Xany, FOX, Kany u Xany, FOX, ...). With
+# unequal counts a few same-series adjacencies are unavoidable; they are
+# spread randomly through the cycle, never clustered.
 # CHANNEL_BLOCK_STARTS = first segment index of each episode/video block
-# in CHANNEL_SEGMENTS. When a new video is appended, add its segments to
-# CHANNEL_SEGMENTS and its first index here (and to
-# CHANNEL_DISCONTINUITY_AT); it then joins the shuffle automatically.
+# in CHANNEL_SEGMENTS. CHANNEL_BLOCK_GROUPS = series of each block in the
+# same order (0 = Kany u Xany, 1 = FOX). When a new video is appended,
+# add its segments to CHANNEL_SEGMENTS, its first index to
+# CHANNEL_BLOCK_STARTS (and CHANNEL_DISCONTINUITY_AT), and its group to
+# CHANNEL_BLOCK_GROUPS; it then joins the shuffle automatically. Blocks
+# beyond the groups list default to group 1 (FOX).
 CHANNEL_BLOCK_STARTS = [0, 337, 714, 1047, 1408, 1740, 2078, 2412, 2741, 3083, 3462, 3792, 4107, 4461, 4758, 5061, 5395, 5728, 6055, 6397, 6713, 7017, 7438, 7724, 8011, 8313, 8581, 8889]
+CHANNEL_BLOCK_GROUPS = [0] * 16 + [1] * 12
 _CHANNEL_ORDER_CACHE = {}
 
 
@@ -9421,8 +9429,63 @@ def _channel_blocks():
 
 def _channel_raw_order(cycle):
     blocks = _channel_blocks()
-    order = list(range(len(blocks)))
-    random.Random(20261229 + cycle).shuffle(order)
+    rng = random.Random(20261229 + cycle)
+    groups = {}
+    for block_idx in range(len(blocks)):
+        group = CHANNEL_BLOCK_GROUPS[block_idx] if block_idx < len(CHANNEL_BLOCK_GROUPS) else 1
+        groups.setdefault(group, []).append(block_idx)
+    for items in groups.values():
+        rng.shuffle(items)
+    if len(groups) == 1:
+        return next(iter(groups.values())), blocks
+    if len(groups) == 2:
+        (group_a, items_a), (group_b, items_b) = sorted(
+            groups.items(), key=lambda kv: len(kv[1]), reverse=True
+        )
+        if len(items_a) == len(items_b):
+            # Perfect alternation; seeded choice of which series starts.
+            first, second = (items_a, items_b) if rng.random() < 0.5 else (items_b, items_a)
+            order = [item for pair in zip(first, second) for item in pair]
+            return order, blocks
+        # Larger series fills the gaps around the smaller series: one in
+        # every gap first (no two smaller-series episodes together), then
+        # the unavoidable extras go one each into randomly chosen gaps,
+        # interior gaps first so the cycle does not start/end with a pair.
+        gaps = [1] * (len(items_b) + 1)
+        extra = len(items_a) - (len(items_b) + 1)
+        interior = list(range(1, len(gaps) - 1))
+        rng.shuffle(interior)
+        ends = [0, len(gaps) - 1]
+        rng.shuffle(ends)
+        spots = interior + ends
+        i = 0
+        while extra > 0:
+            gaps[spots[i % len(spots)]] += 1
+            extra -= 1
+            i += 1
+        order = []
+        pos = 0
+        for gap_i, gap_size in enumerate(gaps):
+            order.extend(items_a[pos:pos + gap_size])
+            pos += gap_size
+            if gap_i < len(items_b):
+                order.append(items_b[gap_i])
+        return order, blocks
+    # More than two series: smooth weighted round-robin keeps each series
+    # spread evenly through the cycle.
+    counts = {g: len(items) for g, items in groups.items()}
+    total = sum(counts.values())
+    current = {g: 0 for g in groups}
+    remaining = dict(counts)
+    order = []
+    for _ in range(total):
+        for g in groups:
+            if remaining[g]:
+                current[g] += counts[g]
+        pick = max((g for g in groups if remaining[g]), key=lambda g: current[g])
+        current[pick] -= total
+        remaining[pick] -= 1
+        order.append(groups[pick][counts[pick] - remaining[pick] - 1])
     return order, blocks
 
 
@@ -9433,15 +9496,21 @@ def _channel_order(cycle):
     order, blocks = _channel_raw_order(cycle)
     if len(order) > 2:
         prev_order, _ = _channel_raw_order(cycle - 1)
-        # Never play the same episode last in one cycle and first in the next.
+        # Never play the same episode last in one cycle and first in the
+        # next: swap the first episode with a later one of the same series
+        # so the alternation pattern is unchanged.
         if order[0] == prev_order[-1]:
-            order[0], order[1] = order[1], order[0]
+            def group_of(block_idx):
+                return CHANNEL_BLOCK_GROUPS[block_idx] if block_idx < len(CHANNEL_BLOCK_GROUPS) else 1
+            for j in range(1, len(order)):
+                if group_of(order[j]) == group_of(order[0]) and order[j] != prev_order[-1]:
+                    order[0], order[j] = order[j], order[0]
+                    break
     segments = [idx for block in order for idx in blocks[block]]
     if len(_CHANNEL_ORDER_CACHE) > 4:
         _CHANNEL_ORDER_CACHE.clear()
     _CHANNEL_ORDER_CACHE[cycle] = segments
     return segments
-
 
 
 @app.route("/channel.m3u8")
